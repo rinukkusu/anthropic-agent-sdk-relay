@@ -257,6 +257,39 @@ describe("POST /v1/messages", () => {
     expect(store.size).toBe(0);
   });
 
+  test("a tool result's image reaches the model as an image", async () => {
+    const stream = resetSdk();
+    const store = new SessionStore(config);
+    const messages = [{ role: "user" as const, content: "Look at the page." }];
+    const firstPending = handleMessages(post({ tools: [weatherTool], messages }), { config, store });
+    await Bun.sleep(5);
+    stream.push(assistant([{ type: "tool_use", id: "toolu_look", name: "mcp__relay__get_weather", input: { city: "Graz" } }]));
+    stream.push(messageStop);
+    const first = (await (await firstPending).json()) as Record<string, any>;
+    const toolPromise = sdk.handlers.get("get_weather")!({ city: "Graz" });
+
+    const image = { type: "image", source: { type: "base64", media_type: "image/webp", data: "AAAA" } };
+    const secondPending = handleMessages(
+      post({
+        tools: [weatherTool],
+        messages: [
+          ...messages,
+          { role: "assistant", content: first.content },
+          { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_look", content: [{ type: "text", text: "Page 1" }, image] }] },
+        ],
+      }),
+      { config, store },
+    );
+
+    expect(await toolPromise).toEqual({
+      content: [{ type: "text", text: "Page 1" }, { type: "image", data: "AAAA", mimeType: "image/webp" }],
+      isError: false,
+    });
+    await Bun.sleep(5);
+    stream.push(result("I see it."));
+    expect((await secondPending).status).toBe(200);
+  });
+
   test("hands the client each turn's own usage, not the agent loop's running sum", async () => {
     const stream = resetSdk();
     const store = new SessionStore(config);

@@ -22,7 +22,7 @@ import {
   conversationKey,
   pendingToolResults,
   seedPrompt,
-  toolResultText,
+  toolResultContent,
 } from "../relay/translate.ts";
 
 export type RouteContext = { config: Config; store: SessionStore };
@@ -67,7 +67,7 @@ function prepareTurn(
   if (existing) {
     const payload = results.map((result) => ({
       tool_use_id: result.tool_use_id,
-      content: toolResultText(result.content),
+      content: toolResultContent(result.content),
       is_error: result.is_error,
     }));
     return { session: existing, mode: "resumed", context, run: (onEvent) => existing.resume(payload, onEvent) };

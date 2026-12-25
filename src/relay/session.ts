@@ -10,7 +10,7 @@
 import { query, type Query } from "@anthropic-ai/claude-agent-sdk";
 import { childEnv, type Config, type ModelAlias } from "../config.ts";
 import type { Effort, OutBlock, Thinking, Usage } from "./anthropic.ts";
-import { buildToolBridge, type ToolBridge, type ToolCallResult } from "./bridge.ts";
+import { buildToolBridge, type ToolBridge, type ToolCallResult, type ToolResultContent } from "./bridge.ts";
 import { AsyncQueue } from "./queue.ts";
 import { emptyUsage, usageFromResult } from "./translate.ts";
 
@@ -273,7 +273,7 @@ export class Session {
    * that follows.
    */
   resume(
-    results: Array<{ tool_use_id: string; content: string; is_error: boolean }>,
+    results: Array<{ tool_use_id: string; content: ToolResultContent[]; is_error: boolean }>,
     onEvent?: (event: StreamEvent) => void,
   ): Promise<TurnOutcome> {
     // The agent loop only goes on once every call of the batch has its result;
@@ -298,7 +298,7 @@ export class Session {
       const call = this.parked.get(result.tool_use_id);
       if (!call) continue;
       const payload: ToolCallResult = {
-        content: [{ type: "text", text: result.content }],
+        content: result.content,
         isError: result.is_error,
       };
       if (call.resolve) {

@@ -3,6 +3,7 @@
  */
 import { createHash } from "node:crypto";
 import type { AnthropicMessage, ContentBlock, Usage } from "./anthropic.ts";
+import type { ToolResultContent } from "./bridge.ts";
 
 type AnyBlock = Record<string, unknown> & { type: string };
 
@@ -32,6 +33,25 @@ export function toolResultText(content: unknown): string {
       .join("\n");
   }
   return JSON.stringify(content);
+}
+
+/**
+ * A tool_result's content for the live session, in the shape an MCP tool returns
+ * it: images stay images. An image given by URL can't travel that way and is
+ * only mentioned.
+ */
+export function toolResultContent(content: unknown): ToolResultContent[] {
+  if (!Array.isArray(content)) return [{ type: "text", text: toolResultText(content) }];
+  const blocks = content.map((block): ToolResultContent => {
+    const source = (block as AnyBlock | null)?.type === "image"
+      ? ((block as AnyBlock).source as Record<string, unknown> | undefined)
+      : undefined;
+    if (source?.type === "base64" && typeof source.data === "string") {
+      return { type: "image", data: source.data, mimeType: String(source.media_type) };
+    }
+    return { type: "text", text: toolResultText([block]) };
+  });
+  return blocks.length ? blocks : [{ type: "text", text: "" }];
 }
 
 function renderBlock(block: AnyBlock): string {
