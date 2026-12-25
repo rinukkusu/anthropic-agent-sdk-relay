@@ -13,8 +13,12 @@ import { jsonSchemaToShape } from "./schema.ts";
 /** The MCP server name; the model sees tools as `mcp__<SERVER_NAME>__<tool>`. */
 export const SERVER_NAME = "relay";
 
+export type ToolResultContent =
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string };
+
 export type ToolCallResult = {
-  content: Array<{ type: "text"; text: string }>;
+  content: ToolResultContent[];
   isError?: boolean;
 };
 

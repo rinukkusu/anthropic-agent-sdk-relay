@@ -4,6 +4,7 @@ import {
   conversationKey,
   pendingToolResults,
   seedPrompt,
+  toolResultContent,
   toolResultText,
 } from "../src/relay/translate.ts";
 
@@ -142,6 +143,26 @@ describe("toolResultText", () => {
     expect(toolResultText([{ type: "text", text: "a" }, { type: "text", text: "b" }])).toBe("a\nb");
     expect(toolResultText({ ok: true })).toBe('{"ok":true}');
     expect(toolResultText(undefined)).toBe("");
+  });
+});
+
+describe("toolResultContent", () => {
+  const image = { type: "image", source: { type: "base64", media_type: "image/webp", data: "AAAA" } };
+
+  test("hands images on as images, in their place", () => {
+    expect(toolResultContent([{ type: "text", text: "Page 1" }, image])).toEqual([
+      { type: "text", text: "Page 1" },
+      { type: "image", data: "AAAA", mimeType: "image/webp" },
+    ]);
+  });
+
+  test("always returns something, and only mentions an image given by URL", () => {
+    expect(toolResultContent("plain")).toEqual([{ type: "text", text: "plain" }]);
+    expect(toolResultContent([])).toEqual([{ type: "text", text: "" }]);
+    expect(toolResultContent(undefined)).toEqual([{ type: "text", text: "" }]);
+    expect(toolResultContent([{ type: "image", source: { type: "url", url: "https://example.org/a.png" } }])).toEqual([
+      { type: "text", text: "[image]" },
+    ]);
   });
 });
 

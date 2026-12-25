@@ -110,7 +110,7 @@ settings from disk.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `POST` | `/v1/messages` | Streaming and non-streaming. Supports `tools`, `system`, images. |
+| `POST` | `/v1/messages` | Streaming and non-streaming. Supports `tools`, `system`, images (also base64 ones in a `tool_result`). |
 | `GET` | `/v1/models` | The alias table, for model pickers. |
 | `GET` | `/health` | Unauthenticated. Reports live session count. |
 
